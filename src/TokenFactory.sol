@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+// @audit-info - Version constraint 0.8.20 contains known severe issues (https://github.com/argotorg/solidity/blob/9cc88f9325e503ff8e54d8d0376898856463b535/docs/bugs_by_version.json#L1961C5-L1968C33)
+// @audit-info - PUSH0 is not supported by all chains
 pragma solidity 0.8.20;
 
 import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
@@ -11,6 +13,7 @@ import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
 contract TokenFactory is Ownable {
     mapping(string tokenSymbol => address tokenAddress) private s_tokenToAddress;
 
+    // @audit-info - Missing indexed fields
     event TokenDeployed(string symbol, address addr);
 
     constructor() Ownable(msg.sender) { }
@@ -20,14 +23,22 @@ contract TokenFactory is Ownable {
      * @param symbol The symbol of the new token
      * @param contractBytecode The bytecode of the new token
      */
+    // @audit-question - Is this a gas effcient way to deploy new contracts?
+    // @audit-question - Why not pass constructor arguments separately instead of passing the full bytecode?
+    // @audit-info - Instead of marking a function as public, consider marking it as external if it is not used internally.
     function deployToken(string memory symbol, bytes memory contractBytecode) public onlyOwner returns (address addr) {
         assembly {
+            // @audit-issue - HIGH -> IMPACT: HIGH - LIKELIHOOD: HIGH
+            // @audit-issue - This code will never work with ZKSync!!
+            // @audit-issue - ZKSync requires the use of CREATE2 for contract deployment, it does not support CREATE
+            // @audit-issue - https://docs.zksync.io/zksync-protocol/era-vm/differences/evm-instructions
             addr := create(0, add(contractBytecode, 0x20), mload(contractBytecode))
         }
         s_tokenToAddress[symbol] = addr;
         emit TokenDeployed(symbol, addr);
     }
 
+    // @audit-info - Instead of marking a function as public, consider marking it as external if it is not used internally.
     function getTokenAddressFromSymbol(string memory symbol) public view returns (address addr) {
         return s_tokenToAddress[symbol];
     }

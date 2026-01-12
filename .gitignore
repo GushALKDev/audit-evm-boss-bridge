@@ -12,3 +12,7 @@ docs/
 
 # Dotenv file
 .env
+
+# Report
+aderyn-report.md
+coverage.txt
