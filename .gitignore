@@ -13,6 +13,11 @@ docs/
 # Dotenv file
 .env
 
-# Report
+# Audit info
 aderyn-report.md
+slither.config.json
+report.md
+findings-example.md
+logo.pdf
 coverage.txt
+report-layout.md
