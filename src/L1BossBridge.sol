@@ -75,7 +75,7 @@ contract L1BossBridge is Ownable, Pausable, ReentrancyGuard {
      * @param l2Recipient The address of the user who will receive the tokens on L2
      * @param amount The amount of tokens to deposit
      */
-     // @audit-question - What is using an arbitrary from in transferFrom instead of msg.sender?
+     // @audit-answered-question - What is using an arbitrary from in transferFrom instead of msg.sender?
      // @audit-answer - This is an issue.
      // @audit-issue - HIGH -> IMPACT: HIGH - LIKELIHOOD: HIGH
      // @audit-issue - If Alice aaprove this contract to send tokens from her wallet
@@ -137,7 +137,7 @@ contract L1BossBridge is Ownable, Pausable, ReentrancyGuard {
      * @param s The s value of the signature
      * @param message The message/data to be sent to L1 (can be blank)
      */
-     // @audit-question - Why the natspec says the message can be blank? The target is encoded in the message.
+     // @audit-answered-question - Why the natspec says the message can be blank? The target is encoded in the message.
      // @audit-answer - This is an discrepance between the natspec and the code.
      // @audit-info - The message cannot be blank because the target is encoded in the message.
      
