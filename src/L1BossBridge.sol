@@ -12,7 +12,7 @@
 //   | |                                                     | |
 
 // SPDX-License-Identifier: MIT
-// @audit-info - PUSH0 is not supported by all chains
+// @audit-info-written - PUSH0 is not supported by all chains
 pragma solidity 0.8.20;
 
 import { IERC20 } from "@openzeppelin/contracts/interfaces/IERC20.sol";
@@ -28,8 +28,8 @@ import { L1Vault } from "./L1Vault.sol";
 contract L1BossBridge is Ownable, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
-    // @audit-info - This is a global variable, it should be a constant
-    // @audit-info - Large literal values multiples of 10000 can be replaced with scientific notation -> 100_000 ether = 100000e18
+    // @audit-info-written - This is a global variable, it should be a constant
+    // @audit-info-written - Large literal values multiples of 10000 can be replaced with scientific notation -> 100_000 ether = 100000e18
     uint256 public DEPOSIT_LIMIT = 100_000 ether;
 
     // @audit-note - One bridge per token
@@ -43,7 +43,7 @@ contract L1BossBridge is Ownable, Pausable, ReentrancyGuard {
     error L1BossBridge__Unauthorized();
     error L1BossBridge__CallFailed();
 
-    // @audit-info - Missing indexed fields
+    // @audit-info-written - Missing indexed fields
     event Deposit(address from, address to, uint256 amount);
 
     constructor(IERC20 _token) Ownable(msg.sender) {
@@ -77,16 +77,16 @@ contract L1BossBridge is Ownable, Pausable, ReentrancyGuard {
      */
      // @audit-answered-question - What is using an arbitrary from in transferFrom instead of msg.sender?
      // @audit-answer - This is an issue.
-     // @audit-issue - HIGH -> IMPACT: HIGH - LIKELIHOOD: HIGH
-     // @audit-issue - If Alice aaprove this contract to send tokens from her wallet
-     // @audit-issue - Bob (any user) can call this function with Alice's address as from for sending tokens to his address
-     // @audit-issue - PoC: L1TokenBridgeTest::CanMoveApprovedTokensFromOtherUsers()
-     // @audit-issue - Mitigation: Use msg.sender instead of from
+     // @audit-issue-written - HIGH -> IMPACT: HIGH - LIKELIHOOD: HIGH
+     // @audit-issue-written - If Alice aaprove this contract to send tokens from her wallet
+     // @audit-issue-written - Bob (any user) can call this function with Alice's address as from for sending tokens to his address
+     // @audit-issue-written - PoC: L1TokenBridgeTest::CanMoveApprovedTokensFromOtherUsers()
+     // @audit-issue-written - Mitigation: Use msg.sender instead of from
      //
-     // @audit-issue - HIGH -> IMPACT: HIGH - LIKELIHOOD: HIGH
-     // @audit-issue - As the bridge is approved to move tokens from the vault, any user can mint unlimited tokens on L2 without depositing any tokens on L1
-     // @audit-issue - PoC: L1TokenBridgeTest::testCanTransferTokensFromVaultToVault()
-     // @audit-issue - Mitigation: Use msg.sender instead of from
+     // @audit-issue-written - HIGH -> IMPACT: HIGH - LIKELIHOOD: HIGH
+     // @audit-issue-written - As the bridge is approved to move tokens from the vault, any user can mint unlimited tokens on L2 without depositing any tokens on L1
+     // @audit-issue-written - PoC: L1TokenBridgeTest::testCanTransferTokensFromVaultToVault()
+     // @audit-issue-written - Mitigation: Use msg.sender instead of from
     function depositTokensToL2(address from, address l2Recipient, uint256 amount) external whenNotPaused {
         if (token.balanceOf(address(vault)) + amount > DEPOSIT_LIMIT) {
             revert L1BossBridge__DepositLimitReached();
@@ -94,7 +94,7 @@ contract L1BossBridge is Ownable, Pausable, ReentrancyGuard {
         // @audit-note - Send tokens from user to L1 vault
         token.safeTransferFrom(from, address(vault), amount);
         
-        // @audit-info The event should be emmited before the external call
+        // @audit-info-written The event should be emmited before the external call
         // Our off-chain service picks up this event and mints the corresponding tokens on L2
         emit Deposit(from, l2Recipient, amount);
     }
@@ -111,12 +111,12 @@ contract L1BossBridge is Ownable, Pausable, ReentrancyGuard {
      * @param s The s value of the signature
      */
     function withdrawTokensToL1(address to, uint256 amount, uint8 v, bytes32 r, bytes32 s) external {
-        // @audit-info - Sending native Eth is not protected from these functions.
-        // @audit-info - Unsafe ERC20 Operations should not be used. It is recommended to use OpenZeppelin's SafeERC20 library.
-        // @audit-issue - HIGH -> IMPACT: HIGH - LIKELIHOOD: HIGH
-        // @audit-issue - This function is vulnerable to signature replay attacks
-        // @audit-issue - PoC: L1TokenBridgeTest::testSignatureReplay()
-        // @audit-issue - Mitigation: Use a nonce to prevent replay attacks
+        // @audit-info-written - Sending native Eth is not protected from these functions.
+        // @audit-info-written - Unsafe ERC20 Operations should not be used. It is recommended to use OpenZeppelin's SafeERC20 library.
+        // @audit-issue-written - HIGH -> IMPACT: HIGH - LIKELIHOOD: HIGH
+        // @audit-issue-written - This function is vulnerable to signature replay attacks
+        // @audit-issue-written - PoC: L1TokenBridgeTest::testSignatureReplay()
+        // @audit-issue-written - Mitigation: Use a nonce to prevent replay attacks
         sendToL1(
             v,
             r,
@@ -139,7 +139,7 @@ contract L1BossBridge is Ownable, Pausable, ReentrancyGuard {
      */
      // @audit-answered-question - Why the natspec says the message can be blank? The target is encoded in the message.
      // @audit-answer - This is an discrepance between the natspec and the code.
-     // @audit-info - The message cannot be blank because the target is encoded in the message.
+     // @audit-info-written - The message cannot be blank because the target is encoded in the message.
      
     function sendToL1(uint8 v, bytes32 r, bytes32 s, bytes memory message) public nonReentrant whenNotPaused {
         address signer = ECDSA.recover(MessageHashUtils.toEthSignedMessageHash(keccak256(message)), v, r, s);
@@ -150,15 +150,15 @@ contract L1BossBridge is Ownable, Pausable, ReentrancyGuard {
 
         (address target, uint256 value, bytes memory data) = abi.decode(message, (address, uint256, bytes));
         
-        // @audit-issue - HIGH -> IMPACT: HIGH - LIKELIHOOD: LOW/MEDIUM
-        // @audit-issue - Due to the cumulative effect of 3 high-impact vulnerabilities, this is ranked as HIGH.
-        // @audit-issue - Arbitrary Call Execution & Gas Griefing: The lack of validation on the `target` and `data` parameters
-        // @audit-issue - allows an attacker with a valid signature to:
-        // @audit-issue - 1. Steal tokens from any user who has approved the bridge.
-        // @audit-issue - 2. Take control of the L1Vault (the bridge is the owner) via administrative calls like `approveTo`.
-        // @audit-issue - 3. Execute 'Gas Bomb' attacks to deplete the caller's gas (Griefing) or cause a Denial of Service (DoS).
-        // @audit-issue - PoC: L1ByBossBridge::testCanStealFromUserViaSendToL1(), testCanDrainVaultViaApproveTo(), testGasBombGriefing()
-        // @audit-issue - Mitigation: Remove arbitrary low-level calls. Implement a strict whitelist of targets and functions or hardcode the logic.
+        // @audit-issue-written - HIGH -> IMPACT: HIGH - LIKELIHOOD: LOW/MEDIUM
+        // @audit-issue-written - Due to the cumulative effect of 3 high-impact vulnerabilities, this is ranked as HIGH.
+        // @audit-issue-written - Arbitrary Call Execution & Gas Griefing: The lack of validation on the `target` and `data` parameters
+        // @audit-issue-written - allows an attacker with a valid signature to:
+        // @audit-issue-written - 1. Steal tokens from any user who has approved the bridge.
+        // @audit-issue-written - 2. Take control of the L1Vault (the bridge is the owner) via administrative calls like `approveTo`.
+        // @audit-issue-written - 3. Execute 'Gas Bomb' attacks to deplete the caller's gas (Griefing) or cause a Denial of Service (DoS).
+        // @audit-issue-written - PoC: L1ByBossBridge::testCanStealFromUserViaSendToL1(), testCanDrainVaultViaApproveTo(), testGasBombGriefing()
+        // @audit-issue-written - Mitigation: Remove arbitrary low-level calls. Implement a strict whitelist of targets and functions or hardcode the logic.
         (bool success,) = target.call{ value: value }(data);
         if (!success) {
             revert L1BossBridge__CallFailed();
